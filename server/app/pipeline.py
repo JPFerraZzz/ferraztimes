@@ -33,7 +33,7 @@ def safe(name, fn, default=None):
     try:
         return fn()
     except Exception as e:
-        log(f"coletor {name} falhou: {type(e).__name__}: {e}")
+        log(f"collector {name} failed: {type(e).__name__}: {e}")
         return default
 
 
@@ -80,10 +80,10 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
     name = profile.get("name", "")
     feeds = col.load_feeds(cfg.data_dir)
 
-    # ---- recolha (cada coletor pode falhar sem estragar o jornal) ----
+    # ---- collection (any collector may fail without spoiling the paper) ----
     news = {}
     for sid, (_, limit) in col.SECTION_META.items():
-        # vem uma lista de candidatas, para o modelo escolher as melhores
+        # fetch a list of candidates so the model can pick the best
         pool_size = 24 if sid == "portugal" else 10
         news[sid] = safe(f"noticias:{sid}",
                          lambda sid=sid: col.fetch_section(
@@ -91,7 +91,7 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
                          []) or []
 
     for sid, (title, limit) in col.SECTION_META.items():
-        keep = limit + 1 if sid == "portugal" else limit  # mais uma para a manchete
+        keep = limit + 1 if sid == "portugal" else limit  # one extra for the headline
         items = news[sid]
         if len(items) > keep:
             chosen = writer.pick(CRITERIA[sid], [it["title"] for it in items], keep)
@@ -113,9 +113,9 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
 
     today_events = [e for e in events if e["start"].date() <= now.date()]
 
-    # ---- escrita ----
-    # As fontes da seccao Portugal ja vem em pt-PT: usa-se o texto do jornal, sem passar pelo
-    # modelo (que o reescrevia pior e podia inventar). O modelo so resume o que vem em ingles.
+    # ---- writing ----
+    # Portugal sources are already in European Portuguese: the newspaper's own text is used, without
+    # the model (which rewrote it worse and could make things up). The model only handles English.
     from_portugal = pool is news.get("portugal")
 
     def title_and_summary(it, is_portuguese):
@@ -147,7 +147,7 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
 
     sections = []
 
-    # Lista do dia: as tarefas saem tal como foram escritas; o modelo so sugere por onde comecar
+    # Today's list: tasks are printed as written; the model only suggests where to start
     tasks = safe("lista", lambda: load_tasks(cfg.data_dir, now.strftime("%Y-%m-%d")), []) or []
     if tasks:
         plan = writer.paragraph(
@@ -158,7 +158,7 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
         sections.append({"id": "lista", "title": "Lista do dia", "intro": plan or None,
                          "items": [{"title": t} for t in tasks]})
 
-    # Hoje
+    # Today
     hoje = []
     if wx:
         place = "no Porto e em Gaia" if wx["city"] == "Porto" else f"em {wx['city']}"
@@ -172,7 +172,7 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
         if news.get(sid):
             sections.append({"id": sid, "title": title, "items": news_items(news[sid], sid == "portugal")})
 
-    # Servidor
+    # Server
     srv = []
     if dk:
         srv.append({"title": "Contentores", "summary": f"{dk['running']} a correr" +
@@ -191,7 +191,7 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
             line = ", ".join(bits)
             srv.append({"title": "Sistema", "summary": line[0].upper() + line[1:] + "."})
     if srv:
-        # frase fixa: o modelo trocava "livre" por "em uso" e errava os numeros
+        # fixed sentence: the model swapped "free" for "in use" and got the numbers wrong
         server_note = server_bulletin(dk)
         sections.append({"id": "servidor", "title": "O Servidor", "intro": server_note, "items": srv})
 
@@ -200,7 +200,7 @@ def build_edition(cfg, writer, fetch, now, profile, calendar_store):
         sections.append({"id": "cinema", "title": "Cinema para pedir", "items": [
             {k: v for k, v in m.items() if k != "day"} for m in movies]})
 
-    # Projetos e estudos
+    # Projects and studies
     proj = []
     for repo, n in gh or []:
         proj.append({"title": repo, "summary": f"{n} {'envio' if n == 1 else 'envios'} nas últimas 48 horas.",

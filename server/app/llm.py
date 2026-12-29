@@ -16,9 +16,9 @@ SYSTEM = (
 
 
 def claude_generate(model, timeout):
-    """Chama o Claude Code sem ferramentas: o texto dos feeds vem de fora e nao pode mandar em nada."""
+    """Calls Claude Code with no tools: feed text comes from outside and must not control anything."""
     def generate(prompt, max_tokens):
-        # ambiente minimo: o processo nao recebe os outros segredos do .env
+        # minimal environment: the process does not get the other secrets in .env
         env = {k: os.environ[k] for k in ("PATH", "CLAUDE_CODE_OAUTH_TOKEN") if k in os.environ}
         env.update(HOME="/tmp", DISABLE_AUTOUPDATER="1")
         run = subprocess.run(
@@ -35,7 +35,7 @@ def claude_generate(model, timeout):
 def _clean(text):
     t = (text or "").strip()
     t = no_dashes(t).replace("\u2013", "-")
-    # tira marcacao markdown sem estragar "C#" nem nomes com "_"
+    # strip markdown without breaking "C#" or names with "_"
     t = re.sub(r"\*+|`+|__+|(?m:^\s*#+\s*)", "", t)
     t = t.split("\n\n")[0]
     t = re.sub(r"\s+", " ", t).strip().strip('"\u201c\u201d')
@@ -43,13 +43,13 @@ def _clean(text):
 
 
 def _complete_sentences(t):
-    """Se o modelo parar a meio: fica so com as frases acabadas."""
+    """If the model stops halfway: keep only the finished sentences."""
     ends = [m.end() for m in re.finditer(r"[.!?\u2026][\"\u201d\u00bb)]?(?=\s|$)", t)]
     return t[:ends[-1]] if ends else ""
 
 
 def _whole_input(text, limit=900):
-    """Texto cortado a meio de uma frase faz o modelo "acabar" a frase a inventar."""
+    """Text cut mid-sentence makes the model "finish" the sentence by making things up."""
     t = re.sub(r"\s*\[(\.\.\.|\u2026)\]\s*$", "...", clip(text, limit))
     if t.endswith(("...", "\u2026")):
         return _complete_sentences(t.rstrip(".\u2026 ")) or t
@@ -57,8 +57,8 @@ def _whole_input(text, limit=900):
 
 
 class Writer:
-    """Escreve texto curto com o modelo. Nunca levanta: se o modelo falhar,
-    demorar demais ou o orcamento de tempo acabar, devolve o fallback."""
+    """Writes short texts with the model. Never raises: if the model fails,
+    takes too long or the time budget runs out, it returns the fallback."""
 
     def __init__(self, generate, budget_seconds=1200):
         self.generate = generate
@@ -77,7 +77,7 @@ class Writer:
             out = _clean(self.generate(prompt, max_tokens))
         except Exception as e:
             self.failures += 1
-            log(f"llm falhou ({self.failures}/3): {type(e).__name__}: {e}")
+            log(f"llm failed ({self.failures}/3): {type(e).__name__}: {e}")
             self.fallbacks += 1
             return fallback
         self.failures = 0
@@ -101,7 +101,7 @@ class Writer:
         return self._ask(prompt, 110, fallback, 420)
 
     def translate(self, title, text):
-        """Titulo e resumo em portugues de uma noticia em ingles. Se falhar, ficam os originais."""
+        """Portuguese title and summary of an English story. On failure, the originals are kept."""
         text = (text or "").strip()
         fallback = (title, clip(text, 240) if text else "")
         prompt = (
@@ -110,7 +110,7 @@ class Writer:
             "Primeira linha: o título traduzido. "
             "Segunda linha: o que aconteceu, em 1 ou 2 frases curtas. Se não houver texto, repete o título."
         )
-        for _ in range(2):  # uma segunda tentativa quando a resposta vem mal formada
+        for _ in range(2):  # a second attempt when the answer is badly formed
             if self.generate is None or self.failures >= 3 or time.monotonic() - self.start > self.budget:
                 break
             try:
@@ -118,7 +118,7 @@ class Writer:
                 raw = self.generate(prompt, 180)
             except Exception as e:
                 self.failures += 1
-                log(f"llm falhou ({self.failures}/3): {type(e).__name__}: {e}")
+                log(f"llm failed ({self.failures}/3): {type(e).__name__}: {e}")
                 break
             self.failures = 0
             lines = [_clean(re.sub(r"(?i)^\W*(título|resumo)\W*:", "", line))
@@ -131,7 +131,7 @@ class Writer:
         return fallback
 
     def pick(self, instruction, titles, count):
-        """Indices (a partir de 0) das noticias escolhidas. Lista vazia se o modelo falhar."""
+        """Indexes (from 0) of the chosen stories. Empty list if the model fails."""
         if self.generate is None or self.failures >= 3 or time.monotonic() - self.start > self.budget:
             return []
         prompt = (f"{instruction}\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(titles, 1)) +
@@ -143,7 +143,7 @@ class Writer:
         except Exception as e:
             self.failures += 1
             self.fallbacks += 1
-            log(f"llm falhou ({self.failures}/3): {type(e).__name__}: {e}")
+            log(f"llm failed ({self.failures}/3): {type(e).__name__}: {e}")
             return []
         self.failures = 0
         chosen = []

@@ -16,7 +16,7 @@ MAX_BODY = 512 * 1024
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "FerrazTimes/1.0"
-    timeout = 30  # um cliente parado nao prende uma thread para sempre
+    timeout = 30  # a stalled client does not hold a thread forever
 
     def log_message(self, fmt, *args):
         log("http", self.address_string(), fmt % args)
@@ -59,18 +59,18 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 return self._send(200, {"temperature": temperature_now(self.app.cfg, self.app.fetch)})
             except Exception as e:
-                log(f"temperatura falhou: {type(e).__name__}: {e}")
-                return self._send(502, {"error": "sem temperatura"})
+                log(f"temperature failed: {type(e).__name__}: {e}")
+                return self._send(502, {"error": "no temperature"})
         if url.path == "/tasks":
             return self._send(200, self._agenda())
         if url.path == "/editions":
             return self._send(200, {"dates": store.dates(), "building": self.app.building})
         if url.path == "/edition/latest":
             ed = store.latest()
-            return self._send(200, ed) if ed else self._send(404, {"error": "sem edicao"})
+            return self._send(200, ed) if ed else self._send(404, {"error": "no edition"})
         if url.path.startswith("/edition/"):
             ed = store.get_edition(url.path[len("/edition/"):])
-            return self._send(200, ed) if ed else self._send(404, {"error": "nao existe"})
+            return self._send(200, ed) if ed else self._send(404, {"error": "does not exist"})
         self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -82,9 +82,9 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             length = -1
         if length < 0:
-            return self._send(400, {"error": "Content-Length invalido"})
+            return self._send(400, {"error": "invalid Content-Length"})
         if length > MAX_BODY:
-            return self._send(413, {"error": "corpo grande demais"})
+            return self._send(413, {"error": "body too large"})
         raw = self.rfile.read(length) if length else b""
 
         if url.path == "/calendar":
@@ -93,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(events, list):
                     raise ValueError
             except (ValueError, KeyError, TypeError):
-                return self._send(400, {"error": "esperava {\"events\": [...]}"})
+                return self._send(400, {"error": "expected {\"events\": [...]}"})
             self.app.store.save_calendar(events[:500], datetime.now().isoformat(timespec="seconds"))
             return self._send(200, {"ok": True, "count": len(events)})
 
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
                         and all(isinstance(t, str) for t in tasks)):
                     raise ValueError
             except (ValueError, KeyError, TypeError):
-                return self._send(400, {"error": "esperava {\"date\": ..., \"tasks\": [...]}"})
+                return self._send(400, {"error": "expected {\"date\": ..., \"tasks\": [...]}"})
             set_tasks(self.app.cfg.data_dir, date, [t[:300] for t in tasks[:50]])
             return self._send(200, self._agenda())
 
@@ -113,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 text = json.loads(raw)["text"]
             except (ValueError, KeyError, TypeError):
-                return self._send(400, {"error": "esperava {\"text\": ...}"})
+                return self._send(400, {"error": "expected {\"text\": ...}"})
             complete_task(self.app.cfg.data_dir, text, self._agenda()["today"])
             return self._send(200, self._agenda())
 

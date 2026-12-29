@@ -1,4 +1,4 @@
-"""Testes de regressao: casos que os dados simulados de test_all.py nao cobriam."""
+"""Regression tests: cases the fake data in test_all.py did not cover."""
 import os
 import stat
 import sys
@@ -76,7 +76,7 @@ class TestConfig(unittest.TestCase):
 
 class TestScheduler(unittest.TestCase):
     def test_first_build_does_not_wait_for_host_uptime(self):
-        # logo a seguir a um reinicio do servidor, time.monotonic() e pequeno
+        # right after a server reboot, time.monotonic() is small
         self.assertTrue(should_build(NOW, "09:30", False, None, 60.0))
         self.assertFalse(should_build(NOW, "09:30", False, 60.0, 600.0))
         self.assertTrue(should_build(NOW, "09:30", False, 60.0, 1900.0))
@@ -139,8 +139,8 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestSoNoticias(unittest.TestCase):
-    def test_opiniao_boletins_e_brasil_ficam_fora_de_portugal(self):
+class TestNewsOnly(unittest.TestCase):
+    def test_opinion_bulletins_and_brazil_stay_out_of_portugal(self):
         from app import collectors as col
         links = ["https://observador.pt/opiniao/x/", "https://observador.pt/programas/noticiario/x/",
                  "https://www.publico.pt/2026/12/22/newsletter/despertador",
@@ -154,14 +154,14 @@ class TestSoNoticias(unittest.TestCase):
         self.assertEqual([i["link"] for i in out], [links[-1]])
 
 
-class TestTravessoes(unittest.TestCase):
-    def test_travessao_passa_a_virgula(self):
+class TestDashes(unittest.TestCase):
+    def test_dash_becomes_comma(self):
         from app.util import no_dashes
         self.assertEqual(no_dashes("Lisboa \u2014 hoje \u2013 chove"), "Lisboa, hoje, chove")
 
 
-class TestEntradaInteira(unittest.TestCase):
-    def test_frase_cortada_nao_vai_para_o_modelo(self):
+class TestWholeInput(unittest.TestCase):
+    def test_cut_sentence_is_not_sent_to_the_model(self):
         from app.llm import _whole_input
         self.assertEqual(_whole_input("Entraram na rede. O atacante leu ou [...]"), "Entraram na rede.")
         self.assertEqual(_whole_input("Uma frase. " + "palavra " * 200, 60), "Uma frase.")

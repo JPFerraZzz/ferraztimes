@@ -12,10 +12,10 @@ def log(*args):
 
 
 def http_get(url, headers=None, timeout=15, max_bytes=3_000_000, data=None, method=None):
-    """GET simples (ou POST/DELETE com method=). Levanta excecao em erros HTTP.
+    """Simple GET (or POST/DELETE with method=). Raises on HTTP errors.
 
-    O timeout do urllib conta por operacao de socket: um servidor que envia um byte de
-    cada vez nunca o esgota. Por isso ha tambem um prazo total (2 x timeout)."""
+    The urllib timeout applies per socket operation: a server sending one
+    byte at a time never exhausts it. So there is also a total deadline (2 x timeout)."""
     h = {"User-Agent": UA}
     if headers:
         h.update(headers)
@@ -30,7 +30,7 @@ def http_get(url, headers=None, timeout=15, max_bytes=3_000_000, data=None, meth
             chunks.append(chunk)
             size += len(chunk)
             if time.monotonic() > deadline:
-                raise TimeoutError(f"resposta demasiado lenta (mais de {2 * timeout} s)")
+                raise TimeoutError(f"response too slow (more than {2 * timeout} s)")
     return b"".join(chunks)
 
 
@@ -50,12 +50,12 @@ def strip_html(s):
 
 
 def no_dashes(s):
-    """O jornal nao usa travessoes: passam a virgulas."""
+    """The paper uses no dashes: they become commas."""
     return re.sub(r"\s*\u2014\s*|\s+\u2013\s+", ", ", s or "")
 
 
 def clip(s, n):
-    """Corta em n caracteres, de preferencia no fim de uma frase."""
+    """Cuts to n characters, preferably at the end of a sentence."""
     s = (s or "").strip()
     if len(s) <= n:
         return s

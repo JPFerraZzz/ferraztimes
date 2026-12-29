@@ -10,7 +10,7 @@ Ferraz-Times.zip
 app/.bsp/
 app/xtool/
 
-# pessoal, fica só neste PC
+# personal, stays on this machine only
 PENDENTE.md
 data/profile.json
 dev-env.sh

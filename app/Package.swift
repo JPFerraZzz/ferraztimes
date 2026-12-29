@@ -8,7 +8,7 @@ let package = Package(
         .macOS(.v14),
     ],
     products: [
-        // Um projeto xtool tem exatamente um produto library: a app principal.
+        // An xtool project has exactly one library product: the main app.
         .library(name: "Jornal", targets: ["Jornal"]),
     ],
     targets: [

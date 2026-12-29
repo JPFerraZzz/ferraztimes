@@ -27,7 +27,7 @@ class Store:
         self.editions_dir = os.path.join(data_dir, "editions")
         os.makedirs(self.editions_dir, exist_ok=True)
 
-    # edicoes
+    # editions
     def save_edition(self, edition, keep=30):
         _atomic_write(os.path.join(self.editions_dir, edition["date"] + ".json"), edition, mode=0o644)
         for old in self.dates()[keep:]:
@@ -53,7 +53,7 @@ class Store:
         d = self.dates()
         return self.get_edition(d[0]) if d else None
 
-    # agenda enviada pelo iPhone
+    # calendar sent by the iPhone
     @property
     def _cal_path(self):
         return os.path.join(self.dir, "calendar.json")
@@ -68,7 +68,7 @@ class Store:
         except (OSError, ValueError):
             return {"events": []}
 
-    # perfil
+    # profile
     def load_profile(self):
         try:
             with open(os.path.join(self.dir, "profile.json"), encoding="utf-8") as f:

@@ -1,45 +1,43 @@
 # Ferraz Times
 
-Jornal diário pessoal, "The New York Ferraz". O servidor de casa monta a edição às 9:30 e a app de iPhone mostra-a às 10:00.
+A personal daily newspaper, "The New York Ferraz". A home server builds the edition at 9:30 and an iPhone app shows it at 10:00. The newspaper and the app are in European Portuguese.
 
 ```
-iPhone (app xtool) ──Tailscale──> ferraz-times (Python) ──> Claude (resumos)
+iPhone (xtool app) ──Tailscale──> ferraz-times (Python) ──> Claude (selection and translation)
         │                              │
-        └── envia a agenda             ├── feeds RSS (Portugal, tech, IA, cibersegurança)
-                                       ├── contentores, RAM, disco
-                                       ├── Seerr (filmes que já dão para descarregar)
-                                       ├── GitHub (envios) e profile.json (interesses, cursos)
-                                       └── Open-Meteo (tempo)
+        └── sends calendar and tasks   ├── RSS feeds (Portugal, tech, AI, cybersecurity)
+                                       ├── containers, RAM, disk
+                                       ├── Seerr (popular films you can already download)
+                                       ├── GitHub (pushes) and profile.json (interests, courses, projects)
+                                       └── Open-Meteo (weather)
 ```
 
-As notícias da secção Portugal usam o título e o lead originais do jornal (sem IA, para não inventar nem tomar partido), e ficam de fora a opinião, as crónicas, os boletins de rádio e o Público Brasil. A IA traduz e resume as fontes em inglês, escolhe as notícias e sugere a ordem da lista do dia. Se o Claude falhar, saem os textos originais e o jornal sai na mesma.
+Claude picks three stories per section and translates and summarises the English ones. Portuguese stories keep the newspaper's own title and lead (no AI rewriting, so nothing is made up or slanted). Sport, opinion pieces, radio bulletins and Público Brasil are left out. If Claude fails, the original texts are published and the paper still comes out.
 
-O Claude corre dentro do contentor com `claude -p`, sem ferramentas, porque o texto dos feeds vem de fora.
+Claude runs inside the container with `claude -p` and no tools, because feed text comes from outside.
 
-Lista do dia: `data/lista.md`, secção `## Hoje`, uma tarefa por linha (`- texto`). `- [x]` esconde uma tarefa feita e `- 2026-12-28: texto` só aparece a partir desse dia.
+Task list: `data/lista.md`, under `## Hoje`, one task per line (`- text`). `- [x]` hides a finished task and `- 2026-12-28: text` only shows from that day on. You can tick today's tasks and write tomorrow's on the app's first page. If nothing is written by 21:00 (and again at 23:00), the server sends an ntfy reminder (`NTFY_URL` and `REMIND_AT` in `.env`).
 
-Na primeira página da app escreves o que tens para amanhã. Se às 21:00 (e outra vez às 23:00) não houver nada escrito, o servidor avisa no ntfy (`NTFY_URL` e `REMIND_AT` no `.env`).
+## 1. Server
 
-## 1. Servidor
-
-O deploy está em `~/docker/ferraz-times` no `servidor`. No `.env` preenche `FERRAZ_TOKEN` (`openssl rand -hex 24`), `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, vale 1 ano), `TAILSCALE_IP` (`tailscale ip -4`) e `SEERR_*`. A porta 8787 só é publicada no IP Tailscale.
+Deploy to `~/docker/ferraz-times` on your server. In `.env`, fill in `FERRAZ_TOKEN` (`openssl rand -hex 24`), `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, valid for 1 year), `TAILSCALE_IP` (`tailscale ip -4`) and `SEERR_*`. Port 8787 is only published on the Tailscale IP.
 
 ```
-# no portátil, a partir da raiz do projeto
+# from the project root
 tar czf - --exclude=__pycache__ server .env.example docker-compose.yml \
-  | ssh utilizador@servidor 'cd ~/docker/ferraz-times && tar xzf - && docker compose up -d --build ferraz-times'
+  | ssh user@server 'cd ~/docker/ferraz-times && tar xzf - && docker compose up -d --build ferraz-times'
 ```
 
-Montar uma edição já, para testar (o token é o do `.env`):
+Build an edition right away (use the token from `.env`):
 
 ```
-curl -X POST -H "Authorization: Bearer TOKEN" "http://localhost:8787/build?force=1"
+curl -X POST -H "Authorization: Bearer TOKEN" "http://server:8787/build?force=1"
 docker compose logs -f ferraz-times
 ```
 
-`localhost` não responde, porque a porta está só no IP Tailscale: usa `http://servidor:8787`. Atenção: depois de montada a edição de hoje, a das 9:30 já não corre.
+`localhost` does not answer, because the port is bound to the Tailscale IP only.
 
-Perfil (copia `data/profile.example.json` para `data/profile.json`). `data/profile.json` no servidor (é essa a cópia que conta; os projetos mudam com `~/bin/projetos.py add|remove "Nome"`) tem os interesses e pesos, projetos e cursos. Edita à vontade. Fontes: cria `data/feeds.json` (mesmo formato de `DEFAULT_FEEDS` em `collectors.py`) para trocar ou acrescentar.
+Profile: copy `data/profile.example.json` to `data/profile.json` on the server and set your interests and weights, projects and courses. To change the news sources, create `data/feeds.json` (same format as `DEFAULT_FEEDS` in `collectors.py`).
 
 ## 2. App
 
@@ -48,13 +46,12 @@ cd app
 xtool dev
 ```
 
-Na app: engrenagem, URL `http://servidor:8787` (ou o IP 100.x do Tailscale) e o token. Dá acesso ao Calendário quando pedir. A agenda é enviada de cada vez que abres a app, e a edição das 9:30 usa a última agenda enviada.
+In the app, open the gear icon and enter `http://server:8787` (or the server's Tailscale 100.x IP) and the token. Allow Calendar access when asked. The calendar is sent every time you open the app.
 
-Com Apple ID gratuito a app expira de 7 em 7 dias. A app tenta ir buscar o jornal por volta das 9:55, mas o iOS decide se a acorda; se não, vai buscá-lo quando a abres.
+With a free Apple ID the app expires every 7 days. It tries to fetch the paper around 9:55, but iOS decides whether to wake it; otherwise it fetches when you open it.
 
-## O que foi testado
+## Tests
 
-- `cd server && python3 -m unittest discover -s tests` (27 testes).
-- No servidor: feeds, proxy do Docker (só a lista de contentores), GitHub, build diário às 9:30, e build com o modelo parado.
-- Seerr: filmes populares e datas digitais verificados com a API real.
-- A app Swift compila e corre no iPhone.
+```
+cd server && python3 -m unittest discover -s tests
+```

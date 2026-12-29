@@ -25,7 +25,7 @@ final class EditionStore: ObservableObject {
         editions = EditionStore.read(dir.appendingPathComponent("editions.json"))
     }
 
-    /// Manda a agenda e vai buscar a edição mais recente. As edições ficam guardadas para leitura offline.
+    /// Sends the calendar and fetches the latest edition. Editions are kept for offline reading.
     func refresh() async {
         guard settings.isConfigured else {
             error = "Falta configurar o servidor (ícone no canto superior esquerdo)."
@@ -54,7 +54,7 @@ final class EditionStore: ObservableObject {
 
     // MARK: - Agenda
 
-    /// O dia local, deslocado, no formato do servidor.
+    /// The local day, shifted, in the server's format.
     private static func day(_ offset: Int) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -66,7 +66,7 @@ final class EditionStore: ObservableObject {
         let today = EditionStore.day(0)
         guard let agenda else { return [] }
         if agenda.today == today { return agenda.todayTasks }
-        // guardado ontem e sem ligação: o "amanhã" de ontem é o "hoje"
+        // saved yesterday and offline: yesterday's "tomorrow" is "today"
         return agenda.tomorrow == today ? agenda.todayTasks + agenda.tomorrowTasks : []
     }
 

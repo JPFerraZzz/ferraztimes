@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A agenda, na primeira página: o que há para hoje e o que escreves para amanhã.
+/// The agenda on the first page: today's tasks and what you write for tomorrow.
 struct AgendaBlock: View {
     var scale: CGFloat = 1
     var suggestion: String?
@@ -10,7 +10,7 @@ struct AgendaBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // sem tarefas não se mostra nada
+            // with no tasks, show nothing
             if !store.todayTasks.isEmpty {
                 title("Hoje")
                 ForEach(Array(store.todayTasks.enumerated()), id: \.offset) { _, task in

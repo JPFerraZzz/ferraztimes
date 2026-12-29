@@ -2,13 +2,13 @@ import Foundation
 import BackgroundTasks
 import UserNotifications
 
-/// O servidor monta o jornal às 9:30. A app tenta ir buscá-lo por volta das 9:55,
-/// para o teres já guardado. No iOS o sistema decide se acorda a app, por isso a
-/// edição também é buscada sempre que abres a app. A notificação das 10:00 só avisa.
+/// The server builds the paper at 9:30. The app tries to fetch it around 9:55 so it is
+/// already stored. iOS decides whether to wake the app, so the edition is also fetched
+/// every time you open it. The 10:00 notification is only a heads-up.
 enum Scheduler {
     static let taskID = "com.jpferraz.jornal.refresh"
 
-    /// Chamar uma vez, no arranque da app.
+    /// Call once, at app launch.
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: taskID, using: nil) { task in
             guard let refresh = task as? BGAppRefreshTask else {

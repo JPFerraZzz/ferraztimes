@@ -1,4 +1,4 @@
-"""Aviso no ntfy quando ainda nao ha nada escrito para amanha."""
+"""ntfy reminder when nothing has been written for tomorrow yet."""
 import json
 import os
 from datetime import timedelta
@@ -12,7 +12,7 @@ MESSAGE = "O que tens para amanhã? Ainda não escreveste nada na agenda."
 
 
 def check(cfg, now, fetch=http_get):
-    """Envia um aviso por cada hora de REMIND_AT que passe sem tarefas para amanha."""
+    """Sends one reminder for each REMIND_AT time that passes with no tasks for tomorrow."""
     if not cfg.ntfy_url:
         return False
     today = now.strftime("%Y-%m-%d")
@@ -34,9 +34,9 @@ def check(cfg, now, fetch=http_get):
     try:
         fetch(cfg.ntfy_url, headers=headers, data=MESSAGE.encode("utf-8"), method="POST")
     except Exception as e:
-        log(f"ntfy falhou: {type(e).__name__}: {e}")  # volta a tentar na proxima volta
+        log(f"ntfy failed: {type(e).__name__}: {e}")  # retries on the next loop
         return False
-    # se o servidor esteve desligado, as horas ja passadas contam todas como um so aviso
+    # if the server was off, all the times already passed count as a single reminder
     _atomic_write(state, {"date": today, "times": passed})
-    log("aviso da agenda enviado")
+    log("agenda reminder sent")
     return True

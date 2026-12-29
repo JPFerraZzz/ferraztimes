@@ -26,7 +26,7 @@ class App:
         return self._lock.locked()
 
     def build_now(self, force=False):
-        """Monta e guarda a edicao de hoje. Devolve False se ja havia uma a ser montada."""
+        """Builds and saves today's edition. Returns False if one was already being built."""
         if not self._lock.acquire(blocking=False):
             return False
         try:
@@ -34,15 +34,15 @@ class App:
             today = now.strftime("%Y-%m-%d")
             if not force and self.store.get_edition(today):
                 return True
-            log("a montar a edicao de", today)
+            log("building the edition of", today)
             edition = build_edition(self.cfg, self.make_writer(), self.fetch, now,
                                     self.store.load_profile(), self.store.load_calendar())
             self.store.save_edition(edition)
-            log(f"edicao pronta em {edition['meta']['buildSeconds']} s "
-                f"(llm: {edition['meta']['llmCalls']} chamadas, {edition['meta']['llmFallbacks']} fallbacks)")
+            log(f"edition ready in {edition['meta']['buildSeconds']} s "
+                f"(llm: {edition['meta']['llmCalls']} calls, {edition['meta']['llmFallbacks']} fallbacks)")
             return True
         except Exception as e:
-            log(f"build falhou: {type(e).__name__}: {e}")
+            log(f"build failed: {type(e).__name__}: {e}")
             return True
         finally:
             self._lock.release()
@@ -55,13 +55,13 @@ class App:
 
 
 def due(now, build_at, has_today):
-    """Verdadeiro se ja passou a hora de montar e ainda nao ha edicao de hoje."""
+    """True if the build time has passed and there is no edition for today yet."""
     hh, mm = (int(x) for x in build_at.split(":"))
     return not has_today and (now.hour, now.minute) >= (hh, mm)
 
 
 def should_build(now, build_at, has_today, last_try, mono):
-    """Como due(), mas depois de uma tentativa falhada so volta a tentar passados 30 minutos."""
+    """Like due(), but after a failed attempt it only retries 30 minutes later."""
     return due(now, build_at, has_today) and (last_try is None or mono - last_try > 1800)
 
 
@@ -69,7 +69,7 @@ def main():
     cfg = Config.from_env()
     app = App(cfg)
     serve_in_thread(app, cfg.port)
-    log(f"Ferraz Times a ouvir na porta {cfg.port}; edicao diaria as {cfg.build_at} ({cfg.tz})")
+    log(f"Ferraz Times listening on port {cfg.port}; daily edition at {cfg.build_at} ({cfg.tz})")
     last_try = None
     while True:
         now = datetime.now(ZoneInfo(cfg.tz))
@@ -80,7 +80,7 @@ def main():
         try:
             reminder.check(cfg, datetime.now(ZoneInfo(cfg.tz)))
         except Exception as e:
-            log(f"aviso falhou: {type(e).__name__}: {e}")
+            log(f"reminder failed: {type(e).__name__}: {e}")
         time.sleep(30)
 
 

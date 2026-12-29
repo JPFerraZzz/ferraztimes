@@ -137,16 +137,16 @@ class TestPipeline(unittest.TestCase):
             self.assertIn(expected, ids)
         self.assertEqual(ed["date"], "2026-12-20")
         self.assertEqual(ed["dateLabel"], "Domingo, 20 de dezembro de 2026")
-        # Portugal usa o lead do jornal; o modelo so resume o que vem em ingles
+        # Portugal keeps the newspaper's lead; the model only handles English
         self.assertTrue(ed["headline"]["deck"].startswith("O Governo"))
         pt = next(s for s in ed["sections"] if s["id"] == "portugal")
         self.assertTrue(all(i["summary"].startswith("O Governo") for i in pt["items"]))
         tech = next(s for s in ed["sections"] if s["id"] == "tech")
         self.assertEqual(tech["items"][0]["summary"], "Resumo do modelo.")
         self.assertEqual(tech["items"][0]["title"], "Título traduzido")
-        # a manchete nao se repete na secao
+        # the headline is not repeated in the section
         self.assertNotIn(ed["headline"]["url"], [i["url"] for i in pt["items"]])
-        # agenda: so o evento de hoje, o antigo fica de fora
+        # calendar: only today's event, the old one is left out
         hoje = next(s for s in ed["sections"] if s["id"] == "hoje")
         titles = [i["title"] for i in hoje["items"]]
         self.assertIn("Reunião", titles)
@@ -154,7 +154,7 @@ class TestPipeline(unittest.TestCase):
         srv = next(s for s in ed["sections"] if s["id"] == "servidor")
         self.assertEqual(srv["items"][0]["title"], "Contentores")
         cin = next(s for s in ed["sections"] if s["id"] == "cinema")
-        # o que ainda nao estreou fica de fora, por mais popular que seja
+        # unreleased films are left out, however popular
         self.assertEqual([m["title"] for m in cin["items"]], ["Filme Recente"])
         self.assertTrue(cin["items"][0]["url"].endswith("/movie/1"))
         json.dumps(ed, ensure_ascii=False)
@@ -171,7 +171,7 @@ class TestPipeline(unittest.TestCase):
         tech = next(s for s in ed["sections"] if s["id"] == "tech")
         self.assertTrue(tech["items"][0]["summary"].startswith("A new Linux"))
         self.assertGreaterEqual(ed["meta"]["llmFallbacks"], 1)
-        self.assertLessEqual(ed["meta"]["llmCalls"], 3)  # desiste apos 3 falhas
+        self.assertLessEqual(ed["meta"]["llmCalls"], 3)  # gives up after 3 failures
 
     def test_collector_failures_do_not_break_paper(self):
         def only_feeds(url, **kw):
@@ -186,7 +186,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(ed["headline"]["url"], "https://o.pt/1")
 
 
-class TestLista(unittest.TestCase):
+class TestTaskList(unittest.TestCase):
     def test_tasks_and_section(self):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "lista.md"), "w") as f:
@@ -232,7 +232,7 @@ class TestAgenda(unittest.TestCase):
         self.assertEqual(len(calls), 2)
 
 
-class TestEscolha(unittest.TestCase):
+class TestSelection(unittest.TestCase):
     def test_pick_and_sport(self):
         self.assertEqual(Writer(lambda p, n: "3, 1, 9").pick("x", ["a", "b", "c"], 2), [2, 0])
         self.assertEqual(Writer(lambda p, n: "Não sei, talvez a 1").pick("x", ["a"], 1), [])

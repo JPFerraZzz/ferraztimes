@@ -5,7 +5,7 @@ struct APIError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// Fala com o servidor (server/app/server.py) por Tailscale.
+/// Talks to the server (server/app/server.py) over Tailscale.
 enum API {
     private static func request(_ s: Settings, _ path: String, method: String = "GET", body: Data? = nil) throws -> URLRequest {
         let base = s.serverURL.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))

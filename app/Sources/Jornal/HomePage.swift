@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Primeira página: cumprimento, data, agenda e o convite para as notícias.
+/// First page: greeting, date, agenda and the invitation to the news.
 struct HomePage: View {
     let edition: Edition?
     let error: String?
     let editAgenda: () -> Void
-    /// nil quando ainda não há jornal para folhear
+    /// nil while there is no paper to leaf through yet
     let next: (() -> Void)?
     @Environment(\.colorScheme) private var scheme
 
@@ -42,7 +42,7 @@ struct HomePage: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// A ordem sugerida pelo servidor para as tarefas, só na edição do próprio dia.
+    /// The task order suggested by the server, only on that day's edition.
     private func suggestion(_ now: Date) -> String? {
         guard let edition, edition.date == format(now, "yyyy-MM-dd") else { return nil }
         return edition.sections.first { $0.id == "lista" }?.intro

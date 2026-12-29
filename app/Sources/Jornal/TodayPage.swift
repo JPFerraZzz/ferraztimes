@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Página "Hoje": o tempo em cima e o calendário do mês logo abaixo.
+/// "Today" page: the weather on top and the month calendar right below.
 struct TodayPage: View {
     let weather: NewsItem?
     @EnvironmentObject var store: EditionStore
     @Environment(\.scenePhase) private var phase
-    /// Temperatura no momento; sem ligação não aparece.
+    /// Current temperature; hidden when offline.
     @State private var now: Int?
 
     private func loadTemperature() async {
@@ -36,7 +36,7 @@ struct TodayPage: View {
     }
 }
 
-/// Só serve para saber o dia: os planos escrevem-se na página principal.
+/// Only there to show the date: plans are written on the first page.
 struct MonthCalendar: View {
     var scale: CGFloat = 1
     @Environment(\.colorScheme) private var scheme
@@ -47,7 +47,7 @@ struct MonthCalendar: View {
     private var calendar: Calendar { Calendar.current }
     private var month: DateInterval { calendar.dateInterval(of: .month, for: Date())! }
     private var days: Int { calendar.range(of: .day, in: .month, for: Date())!.count }
-    /// Casas vazias antes do dia 1, com a semana a começar à segunda.
+    /// Empty cells before day 1, with weeks starting on Monday.
     private var blanks: Int { (calendar.component(.weekday, from: month.start) + 5) % 7 }
 
     private var cellHeight: CGFloat { 40 * scale }

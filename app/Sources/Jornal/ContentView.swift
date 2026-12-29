@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Leitura ao estilo de um e-reader (Kobo): páginas que se passam para o lado,
-// secções como capítulos, margens largas, letra serifada e número de página.
+// E-reader style reading (Kobo): pages you swipe sideways,
+// sections as chapters, serif type and page numbers.
 
-// MARK: - Tema
+// MARK: - Theme
 
 enum Reader {
     static func paper(_ scheme: ColorScheme) -> Color {
@@ -21,12 +21,12 @@ enum Reader {
     }
 }
 
-// MARK: - Ecrã principal
+// MARK: - Main screen
 
 struct ContentView: View {
     @EnvironmentObject var store: EditionStore
     @Environment(\.colorScheme) private var scheme
-    // lido para voltar a paginar quando muda o tamanho de letra do iPhone
+    // read so pages are rebuilt when the iPhone text size changes
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: ActiveSheet?
     @State private var selectedDate: String?
@@ -38,7 +38,7 @@ struct ContentView: View {
         var id: String { rawValue }
     }
 
-    /// Faixas reservadas aos botões (em cima) e ao número da página (em baixo).
+    /// Strips reserved for the buttons (top) and the page number (bottom).
     private let topStrip: CGFloat = 44
     private let bottomStrip: CGFloat = 28
 
@@ -58,7 +58,7 @@ struct ContentView: View {
                         .padding(.top, topStrip)
                         .id(edition.id)
                 } else if store.settings.isConfigured {
-                    // sem edição, a agenda continua disponível
+                    // with no edition, the agenda is still available
                     HomePage(edition: nil, error: store.error ?? "Ainda não há edição.",
                              editAgenda: { sheet = .agenda }, next: nil)
                         .padding(.top, topStrip)
@@ -77,7 +77,7 @@ struct ContentView: View {
                 }
             }
         }
-        // o teclado das folhas não deve mudar a paginação por trás
+        // the keyboard of a sheet must not repaginate behind it
         .ignoresSafeArea(.keyboard)
         .foregroundStyle(Reader.ink(scheme))
         .task {
@@ -158,7 +158,7 @@ struct ContentView: View {
     }
 }
 
-// MARK: - O livro
+// MARK: - The book
 
 struct BookView: View {
     let edition: Edition
@@ -191,7 +191,7 @@ struct BookView: View {
         }
     }
 
-    // Toque nas margens vira a página; no centro mostra/esconde os botões.
+    // Tapping the margins turns the page; the centre shows or hides the buttons.
     private func tap(at x: CGFloat, width: CGFloat) {
         if x < width * 0.18 { go(-1) }
         else if x > width * 0.82 { go(1) }
@@ -220,10 +220,10 @@ struct BookView: View {
     }
 }
 
-// MARK: - Uma página
+// MARK: - A page
 
-/// O maior tamanho de letra que cabe na página, centrado na vertical.
-/// Se nem o mais pequeno couber, a página passa a ter scroll.
+/// The largest text size that fits the page, vertically centred.
+/// If not even the smallest fits, the page scrolls.
 struct Fitted<Content: View>: View {
     let scales: [CGFloat]
     @ViewBuilder let content: (CGFloat) -> Content
@@ -256,7 +256,7 @@ struct PageView: View {
         case .today(let section):
             TodayPage(weather: section.items.first { $0.title.hasPrefix("Tempo") })
         case .items(let section):
-            // uma secção cabe sempre numa página: a letra encolhe o que for preciso
+            // a section always fits one page: the text shrinks as needed
             Fitted(scales: [1.7, 1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.92, 0.85, 0.78]
                 .filter { $0 <= (section.id == "servidor" ? 1.3 : 1.7) }) { scale in
                 itemList(section, scale: scale)
@@ -264,7 +264,7 @@ struct PageView: View {
         }
     }
 
-    // Título do jornal, data e manchete.
+    // Masthead, date and headline.
     private func front(scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(spacing: 4) {
@@ -317,7 +317,7 @@ struct PageView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // O capítulo abre no topo da primeira página de notícias.
+    // A chapter opens at the top of its page.
     private func chapterHeader(_ section: NewsSection, scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(section.title)

@@ -1,4 +1,4 @@
-"""Recolha de dados. Cada funcao recebe `fetch` (igual a util.http_get) para poder ser testada sem rede."""
+"""Data collection. Each function receives `fetch` (like util.http_get) so it can be tested offline."""
 import json
 import os
 import re
@@ -31,7 +31,7 @@ DEFAULT_FEEDS = {
     ],
 }
 
-# id -> (titulo da secao, numero de artigos)
+# id -> (section title, number of articles)
 SECTION_META = {
     "portugal": ("Portugal", 3),
     "tech": ("Tecnologia", 3),
@@ -41,7 +41,7 @@ SECTION_META = {
 
 
 def load_feeds(data_dir):
-    """Se existir /data/feeds.json, substitui a lista por defeito (mesmo formato)."""
+    """If /data/feeds.json exists, it overrides the default list (same format)."""
     path = os.path.join(data_dir, "feeds.json")
     try:
         with open(path, encoding="utf-8") as f:
@@ -53,13 +53,13 @@ def load_feeds(data_dir):
     return DEFAULT_FEEDS
 
 
-# ---------- noticias ----------
+# ---------- news ----------
 
-# Na seccao Portugal so entram noticias: opiniao e cronicas nao sao neutras, os boletins de
-# radio juntam varios assuntos num item e o Publico Brasil nao vem em pt-PT.
+# The Portugal section only takes news: opinion pieces are not neutral, radio bulletins bundle
+# several stories in one item and Público Brasil is not written in European Portuguese.
 NOT_NEWS = re.compile(r"/(opiniao|cronica|programas|newsletter|publico-brasil|noticiario-antena1)/")
 
-# O utilizador nao quer desporto na seccao Portugal
+# No sport in the Portugal section
 SPORT_LINK = re.compile(r"/(desporto|futebol[\w-]*|modalidades|mundial[\w-]*)/")
 SPORT_WORDS = re.compile(
     r"\b(futebol|futsal|benfica|sporting|fc porto|i liga|liga dos campeoes|liga europa|championship|"
@@ -110,7 +110,7 @@ def fetch_section(section_id, feeds, fetch, now, interests, limit):
         return it["published"] or (now - timedelta(hours=48))
 
     if section_id == "portugal":
-        # Intercala as fontes por data, para nenhum jornal dominar a edicao
+        # Interleave sources by date so no single newspaper dominates
         by_source = {}
         for it in sorted(fresh, key=when, reverse=True):
             by_source.setdefault(it["source"], []).append(it)
@@ -130,7 +130,7 @@ def fetch_section(section_id, feeds, fetch, now, interests, limit):
     return sorted(fresh, key=rank, reverse=True)[:limit]
 
 
-# ---------- tempo ----------
+# ---------- weather ----------
 
 WMO = {
     0: "céu limpo", 1: "pouco nublado", 2: "parcialmente nublado", 3: "nublado",
@@ -153,7 +153,7 @@ def weather(cfg, fetch):
     )
     try:
         raw = fetch(url, timeout=10)
-    except OSError:  # o Open-Meteo da 503 de vez em quando
+    except OSError:  # Open-Meteo returns a 503 now and then
         time.sleep(RETRY_SECONDS)
         raw = fetch(url, timeout=10)
     d = json.loads(raw)["daily"]
@@ -177,7 +177,7 @@ def temperature_now(cfg, fetch):
     return round(json.loads(fetch(url, timeout=10))["current"]["temperature_2m"])
 
 
-# ---------- servidor ----------
+# ---------- server ----------
 
 def sysinfo(cfg):
     out = {}
@@ -234,7 +234,7 @@ def _parse_day(s):
 
 
 def seerr(cfg, fetch, today, count=3):
-    """Os filmes mais populares que um pedido ja consegue descarregar."""
+    """The most popular films that a request can already download."""
     base, h = cfg.seerr_url, {"X-Api-Key": cfg.seerr_api_key}
 
     def get(path):
@@ -245,13 +245,13 @@ def seerr(cfg, fetch, today, count=3):
         for m in get(f"/discover/trending?language=pt&page={page}").get("results", []):
             day = _parse_day(m.get("releaseDate"))
             status = (m.get("mediaInfo") or {}).get("status")
-            # os que ja estao na biblioteca nao sao para pedir
+            # films already in the library need no request
             if (m.get("mediaType") == "movie" and day and status != 5
                     and today - timedelta(days=365) <= day <= today):
                 found[m["id"]] = m
 
     def digital(movie_id):
-        """Ja saiu em digital ou disco? Sem resposta da Seerr conta como nao."""
+        """Is it out on digital or disc? No answer from Seerr counts as no."""
         try:
             countries = get(f"/movie/{movie_id}?language=pt")["releases"]["results"]
         except Exception:
@@ -280,7 +280,7 @@ def seerr(cfg, fetch, today, count=3):
 # ---------- github ----------
 
 def github(cfg, fetch, now):
-    """Envios (pushes) por repositorio: o PushEvent publico ja nao diz quantos commits traz."""
+    """Pushes per repository: the public PushEvent no longer says how many commits it carries."""
     url = f"https://api.github.com/users/{cfg.github_user}/events/public?per_page=50"
     events = json.loads(fetch(url, headers={"Accept": "application/vnd.github+json"}, timeout=15))
     cutoff = now - timedelta(hours=48)
@@ -299,10 +299,10 @@ def github(cfg, fetch, now):
     return sorted(per_repo.items(), key=lambda kv: kv[1], reverse=True)
 
 
-# ---------- agenda (vem do iPhone) ----------
+# ---------- calendar (sent by the iPhone) ----------
 
 def calendar_events(events, now, days=3):
-    """events: lista de dicts {title,start,end,location,allDay} enviados pela app."""
+    """events: list of {title,start,end,location,allDay} dicts sent by the app."""
     start_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     end_day = start_day + timedelta(days=days)
 
@@ -317,7 +317,7 @@ def calendar_events(events, now, days=3):
             t = when(e.get("end") or e["start"])
         except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             continue
-        # entra o que comeca na janela e o que ja vinha de antes e ainda nao acabou
+        # keep what starts inside the window and what started earlier and has not ended
         if not (s < end_day and (s >= start_day or t > start_day)):
             continue
         out.append({"title": str(e.get("title") or "(sem título)"), "start": s, "end": t,

@@ -1,8 +1,8 @@
 import Foundation
 import EventKit
 
-/// Lê os próximos 8 dias do Calendário do iPhone e manda ao teu servidor, que usa
-/// a agenda na edição seguinte. Os eventos só vão para o teu servidor (Tailscale).
+/// Reads the next 8 days of the iPhone Calendar and sends them to your server, which uses
+/// them in the next edition. Events only go to your own server (Tailscale).
 enum CalendarSync {
     static func push(_ settings: Settings) async {
         let store = EKEventStore()

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 
 def _env(name, default=""):
-    # variavel definida mas vazia no .env conta como nao definida
+    # a variable that is set but empty in .env counts as unset
     return os.environ.get(name, "").strip() or default
 
 
@@ -36,7 +36,7 @@ class Config:
     def from_env():
         token = _env("FERRAZ_TOKEN")
         if len(token) < 16:
-            raise SystemExit("FERRAZ_TOKEN em falta ou curto demais (minimo 16 caracteres).")
+            raise SystemExit("FERRAZ_TOKEN is missing or too short (at least 16 characters).")
         return Config(
             token=token,
             data_dir=_env("DATA_DIR", "/data"),

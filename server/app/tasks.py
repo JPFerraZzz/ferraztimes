@@ -1,8 +1,8 @@
-"""Tarefas em data/lista.md, na seccao "## Hoje".
+"""Tasks in data/lista.md, under the "## Hoje" (today) heading.
 
-Formato: "- texto" ou "- [ ] texto". "- [x] texto" ja esta feita.
-"- 2026-12-28: texto" so aparece a partir desse dia.
-O ficheiro tambem e editado pelo assistente, por isso o resto das linhas nao se toca.
+Format: "- text" or "- [ ] text". "- [x] text" is done.
+"- 2026-12-28: text" only shows from that day on.
+The assistant also edits this file, so every other line is left alone.
 """
 import os
 import re
@@ -26,7 +26,7 @@ def _read(data_dir):
 
 
 def _open_tasks(lines):
-    """(indice da linha, data ou None, texto) das tarefas por fazer."""
+    """(line index, date or None, text) of the open tasks."""
     active = False
     for i, line in enumerate(lines):
         if line.startswith("#"):
@@ -38,17 +38,17 @@ def _open_tasks(lines):
 
 
 def load_tasks(data_dir, today):
-    """Tarefas por fazer que ja contam hoje."""
+    """Open tasks that already count today."""
     return [t for _, d, t in _open_tasks(_read(data_dir)) if not d or d <= today]
 
 
 def tasks_on(data_dir, date):
-    """Tarefas por fazer marcadas exatamente para esse dia."""
+    """Open tasks dated exactly that day."""
     return [t for _, d, t in _open_tasks(_read(data_dir)) if d == date]
 
 
 def _write(data_dir, lines):
-    # mantem o dono e as permissoes: o contentor corre como root e o assistente nao
+    # keep owner and permissions: the container runs as root and the assistant does not
     path = _path(data_dir)
     try:
         st = os.stat(path)
@@ -70,7 +70,7 @@ def _write(data_dir, lines):
 
 
 def set_tasks(data_dir, date, tasks):
-    """Troca as tarefas por fazer desse dia pelas novas."""
+    """Replaces that day's open tasks with the new ones."""
     new = [f"- {date}: {t}" for t in (" ".join(str(x).split()) for x in tasks) if t]
     with _lock:
         lines = _read(data_dir)
@@ -89,7 +89,7 @@ def set_tasks(data_dir, date, tasks):
 
 
 def complete_task(data_dir, text, today):
-    """Marca como feita a primeira tarefa de hoje com este texto."""
+    """Marks the first of today's tasks with this text as done."""
     with _lock:
         lines = _read(data_dir)
         for i, d, t in _open_tasks(lines):

@@ -44,8 +44,8 @@ def _entity(m):
 
 
 def _parse_xml(data):
-    """XML de feeds reais: linhas em branco no inicio, entidades HTML (&nbsp;) e
-    caracteres de controlo fariam o ElementTree deitar fora o feed inteiro."""
+    """Real feed XML: leading blank lines, HTML entities (&nbsp;) and
+    control characters would make ElementTree throw the whole feed away."""
     data = data.lstrip()
     try:
         return ET.fromstring(data)
@@ -58,7 +58,7 @@ def _parse_xml(data):
 
 
 def parse_feed(data, source):
-    """RSS 2.0 e Atom. Devolve lista de dicts com title, link, summary, text, published, source."""
+    """RSS 2.0 and Atom. Returns a list of dicts with title, link, summary, text, published, source."""
     root = _parse_xml(data)
     if root is None:
         return []
