@@ -1,0 +1,27 @@
+services:
+  ferraz-times:
+    build: ./server
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # so no IP Tailscale do servidor, nunca em 0.0.0.0
+      - "${TAILSCALE_IP:?define TAILSCALE_IP no .env}:8787:8787"
+    volumes:
+      - ./data:/data
+    extra_hosts:
+      # para chegar ao ntfy, publicado no proprio servidor
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - docker-proxy
+    mem_limit: 1g
+
+  # Deixa o jornal ler a lista de contentores sem expor o docker.sock inteiro.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m

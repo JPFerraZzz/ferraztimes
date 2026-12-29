@@ -1,0 +1,16 @@
+.env
+data/editions/
+data/calendar.json
+data/lista.md
+data/reminders.json
+__pycache__/
+.build/
+
+Ferraz-Times.zip
+app/.bsp/
+app/xtool/
+
+# pessoal, fica só neste PC
+PENDENTE.md
+data/profile.json
+dev-env.sh

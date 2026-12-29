@@ -1,0 +1,9 @@
+{
+  "name": "Ana",
+  "interests": [
+    {"keyword": "linux", "weight": 2},
+    {"keyword": "security", "weight": 1}
+  ],
+  "projects": ["O meu projeto"],
+  "studies": {"next": ["Um curso"]}
+}
